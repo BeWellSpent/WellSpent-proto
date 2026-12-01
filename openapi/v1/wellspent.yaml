@@ -1041,6 +1041,17 @@ components:
         autoUpdatePlannedAmount:
           type: boolean
           description: When true, marking a fixed expense paid at a different amount rewrites its template for future periods. Admin-only to toggle.
+        periodMode:
+          type: string
+          enum: [calendar, paydays]
+          description: calendar = periods run from the 1st to the last day of the month. paydays = the open period closes on the first qualifying starting paycheck or its close-by day, whichever comes first. Defaults to calendar when omitted (older servers). Admin-only to change.
+        periodCloseDay:
+          type: integer
+          format: int32
+          nullable: true
+          minimum: 1
+          maximum: 31
+          description: Paydays + monthly only. The latest day of the month a new period can start (31 = the last day). Null when not applicable.
 
     BudgetPeriod:
       type: object
@@ -1063,6 +1074,9 @@ components:
         needsReview:
           type: boolean
           description: True right after this period was created by a cycle (not a profile's first-ever period) and not yet confirmed via /review/confirm — see /review/confirm and /review/retrigger below.
+        endConfirmed:
+          type: boolean
+          description: False while endDate is only the expected end of an open paydays period (a qualifying paycheck or the close-by day will set the real one). Defaults to true when omitted (older servers).
 
     BudgetPerson:
       type: object
@@ -1147,6 +1161,21 @@ components:
       properties:
         enabled:
           type: boolean
+
+    PeriodSettingsRequest:
+      type: object
+      required: [periodMode]
+      properties:
+        periodMode:
+          type: string
+          enum: [calendar, paydays]
+        periodCloseDay:
+          type: integer
+          format: int32
+          nullable: true
+          minimum: 1
+          maximum: 31
+          description: Paydays + monthly only; omit to keep the current value (or the default of the day after the starting payday).
 
     BudgetPeriodResponse:
       type: object
@@ -1309,6 +1338,9 @@ components:
         adjustForWeekends:
           type: boolean
           description: When true (the default), a monthly/yearly anchorDate that lands on a Saturday or Sunday rolls back to the preceding Friday before being used as a pay date anywhere (period boundaries, early-arrival resolution) — matches how most real payroll actually pays out. Meaningless for weekly/biweekly sources, whose anchor day-of-week never changes.
+        startsPeriod:
+          type: boolean
+          description: True when this pay day is the one that starts a new period in a paydays budget. At most one per person. Defaults to false when omitted.
 
     IncomeEntry:
       type: object
@@ -1408,6 +1440,9 @@ components:
         adjustForWeekends:
           type: boolean
           description: Defaults to true server-side when omitted (not in the required list, for the same backward-compatibility reason as earlyArrivalToleranceDays).
+        startsPeriod:
+          type: boolean
+          description: Marks this pay day as the one that starts a period. Setting it true clears it on the person's other sources. Defaults to false when omitted.
 
     IncomeSourceResponse:
       type: object
@@ -4160,6 +4195,53 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BudgetProfileResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: The caller is not an admin on this budget.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /rest/v1/budgets/{id}/period-settings:
+    put:
+      operationId: setBudgetPeriodSettings
+      tags: [budgets]
+      summary: Choose how periods are cut.
+      description: Admin only. Its own endpoint, like setBudgetCarryoverEnabled, so an older client calling updateBudgetProfile can't silently reset it by omission. A change applies from the next period; the open one keeps its dates.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PeriodSettingsRequest'
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BudgetProfileResponse'
+        '400':
+          description: periodCloseDay out of range, or sent for a budget that isn't paydays + monthly.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
