@@ -56,6 +56,8 @@ message BudgetPeriod {
   bool is_archived = 5;
   // True right after a genuine cycle (not a profile's first-ever period) until confirmed via the REST review/confirm endpoint.
   bool needs_review = 6;
+  // False while end_date is only the expected end of an open paydays period; a qualifying paycheck or the close-by day sets the real one.
+  bool open_ended = 7;
 }
 
 // A person tracked on the budget profile. Not a registered user necessarily.
