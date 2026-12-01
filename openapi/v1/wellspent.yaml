@@ -2263,6 +2263,9 @@ components:
         - type: object
           required: [categories]
           properties:
+            inProgress:
+              type: boolean
+              description: True while the period hasn't ended yet, so its totals are partial. Defaults to false when omitted (older servers).
             total:
               $ref: '#/components/schemas/Money'
               description: All spending this period, savings included. Absent when locked.
@@ -2387,9 +2390,14 @@ components:
             $ref: '#/components/schemas/TrendPeriod'
         movers:
           type: array
-          description: Up to 5, largest absolute change first; empty with fewer than 2 periods.
+          description: Up to 5, largest absolute change first; empty with fewer than 2 periods. Compared against the latest period that has finished, never one still in progress.
           items:
             $ref: '#/components/schemas/CategoryMover'
+        moversPeriodId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The period the movers describe (the latest finished one). Null when there are none.
 
     PersonPeriodSummary:
       type: object
