@@ -1639,11 +1639,12 @@ components:
 
     TransactionFlow:
       type: string
-      enum: [spend, refund, income, transfer, payment]
+      enum: [spend, refund, income, transfer, payment, own_transfer]
       description: |
         What a movement of money is, separate from its category (what it was for).
         spend, refund and transfer count toward their category's spending, signed by
-        direction; income and payment never count as spending. When a write omits it,
+        direction; income, payment and own_transfer (money moved between the person's
+        own accounts) never count as spending, in either direction. When a write omits it,
         it's inferred: Payment category → payment, Income → income, Transfer → transfer,
         otherwise refund for a negative amount and spend for the rest.
 
@@ -2256,6 +2257,9 @@ components:
           $ref: '#/components/schemas/Money'
         paidToCards:
           $ref: '#/components/schemas/Money'
+        ownTransfers:
+          $ref: '#/components/schemas/Money'
+          description: Money moved between the person's own accounts, each move counted once (the larger of its legs). Never in moneyIn or moneyOut. Optional; absent from older servers.
 
     TrendPeriod:
       allOf:
