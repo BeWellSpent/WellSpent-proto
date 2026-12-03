@@ -2260,6 +2260,12 @@ components:
         ownTransfers:
           $ref: '#/components/schemas/Money'
           description: Money moved between the person's own accounts, each move counted once (the larger of its legs). Never in moneyIn or moneyOut. Optional; absent from older servers.
+        cardsCharged:
+          $ref: '#/components/schemas/Money'
+          description: Spending counted on credit-card payment methods this period (refunds on a card lower it). Informational; it is part of spent and transfersOut already. Optional; absent from older servers.
+        cardsOwedChange:
+          $ref: '#/components/schemas/Money'
+          description: cardsCharged minus paidToCards, and unlike the other figures here it is signed. Positive means the amount owed on cards grew this period, negative means it was paid down. Optional; absent from older servers.
 
     TrendPeriod:
       allOf:
@@ -2456,6 +2462,12 @@ components:
         plannedRemaining:
           $ref: '#/components/schemas/Money'
           description: incomePlanned minus spentPlanned — what is left of the person's planned income after their plan, savings included. Negative when the plan exceeds their income. Optional.
+        cardsCharged:
+          $ref: '#/components/schemas/Money'
+          description: Spending counted on this person's credit-card payment methods this period, the same rows spentActual counts (refunds on a card lower it). Informational; never changes leftAfterBills. Optional; absent from older servers.
+        cardsPaid:
+          $ref: '#/components/schemas/Money'
+          description: Paid toward this person's cards this period, each card payment counted once - the larger of what their cards received and what left their other accounts to pay cards. Optional; absent from older servers.
 
     PersonActualIncome:
       type: object
