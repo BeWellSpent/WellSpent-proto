@@ -212,6 +212,7 @@ message PaymentMethod {
   Money balance_owed = 7; // credit cards: owed as of balance_as_of; unset until known
   google.protobuf.Timestamp balance_as_of = 8;
   string balance_source = 9; // "plaid" or "manual"; empty until set
+  bool bank_linked = 10; // linked to a bank connection: the balance is the bank's, never typed in
 }
 
 // A per-person planned spending amount for a category. Profile-scoped; carries forward across periods.

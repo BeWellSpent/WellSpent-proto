@@ -1601,6 +1601,9 @@ components:
           type: string
           enum: [plaid, manual]
           description: Where balanceOwed came from. Absent until set.
+        bankLinked:
+          type: boolean
+          description: True when this method is linked to a bank connection, so its balance comes from the bank and is never typed in. Defaults to false when omitted (older servers).
 
     PaymentMethodResponse:
       type: object
