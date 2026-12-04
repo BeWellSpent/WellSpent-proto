@@ -2286,6 +2286,12 @@ components:
             flows:
               $ref: '#/components/schemas/FlowTotals'
               description: Money in, out and moved this period. Absent when locked.
+            leftAfterBills:
+              $ref: '#/components/schemas/Money'
+              description: The period's left after bills, the same figure Home shows (planned income minus spending minus bills still to pay), for the selected person or everyone summed. Signed. Absent when locked, and from older servers.
+            leftRunningTotal:
+              $ref: '#/components/schemas/Money'
+              description: The sum of leftAfterBills over the periods in this response, from the oldest shown up to and including this one (locked periods add nothing). Derived on the server, never stored; a card payment never changes it. Signed. Absent when locked, and from older servers.
             categories:
               type: array
               description: Spending by category, largest first. Empty when locked.
