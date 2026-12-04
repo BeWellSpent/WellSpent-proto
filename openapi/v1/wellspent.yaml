@@ -4199,7 +4199,7 @@ paths:
       operationId: setBudgetPeriodSettings
       tags: [budgets]
       summary: Choose how periods are cut.
-      description: Admin only. Its own endpoint, like setBudgetCarryoverEnabled, so an older client calling updateBudgetProfile can't silently reset it by omission. A change applies from the next period; the open one keeps its dates.
+      description: Admin only. Its own endpoint, like the other settings endpoints, so an older client calling updateBudgetProfile can't silently reset it by omission. A change applies from the next period; the open one keeps its dates.
       security:
         - bearerAuth: []
       parameters:
@@ -4246,7 +4246,7 @@ paths:
       operationId: setBudgetAutoUpdatePlannedAmount
       tags: [budgets]
       summary: Turn fixed-expense auto-replanning on or off.
-      description: Admin only. Same narrow-endpoint reasoning as setBudgetCarryoverEnabled.
+      description: Admin only. Same narrow-endpoint reasoning as the other settings endpoints.
       security:
         - bearerAuth: []
       parameters:
