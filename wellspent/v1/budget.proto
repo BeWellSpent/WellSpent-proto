@@ -33,7 +33,7 @@ message BudgetProfile {
   // transactions split across the payment methods it was spent on. Off by
   // default — the cycling job runs unattended, so this has to be a stored
   // decision rather than a prompt.
-  bool carryover_enabled = 6;
+  bool carryover_enabled = 6 [deprecated = true];
   // When true, marking a fixed expense paid at an amount other than its plan
   // rewrites the FixedExpense template, so the next period is planned at what
   // the bill actually costs — the budget tracks inflation instead of drifting
@@ -55,7 +55,7 @@ message BudgetPeriod {
   google.protobuf.Timestamp end_date = 4;
   bool is_archived = 5;
   // True right after a genuine cycle (not a profile's first-ever period) until confirmed via the REST review/confirm endpoint.
-  bool needs_review = 6;
+  bool needs_review = 6 [deprecated = true];
   // False while end_date is only the expected end of an open paydays period; a qualifying paycheck or the close-by day sets the real one.
   bool open_ended = 7;
 }
@@ -144,7 +144,7 @@ message Transaction {
   // rows are ordinary Variable transactions otherwise — fully editable and
   // deletable, since deleting one is how a user says "I already settled this".
   // Empty = an ordinary transaction the user or a Plaid sync created.
-  string carried_from_budget_period_id = 19;
+  string carried_from_budget_period_id = 19 [deprecated = true];
   // What the movement is, separate from its category: "spend", "refund",
   // "income", "transfer" or "payment". Income and payment never count as
   // spending; the rest do, signed by direction. See docs/features/transaction-flow.md.
