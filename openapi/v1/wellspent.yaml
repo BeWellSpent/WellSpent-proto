@@ -2307,7 +2307,7 @@ components:
           format: uuid
         owed:
           $ref: '#/components/schemas/Money'
-          description: Owed at the end of the period. Absent unless status is ok or noPayments.
+          description: Owed at the end of the period. Present only when status is ok.
         status:
           type: string
           enum: [ok, setBalance, noPayments]
@@ -5393,7 +5393,7 @@ paths:
       operationId: setPaymentMethodOpeningBalance
       tags: [payment-methods]
       summary: Set what was owed on a manual credit card on a date.
-      description: The caller must be a collaborator or admin on the method's budget. Credit cards that are not linked to a bank only; a bank-linked card's balance comes from the bank and is refused here (409).
+      description: The caller must be a collaborator or admin on the method's budget. Credit cards that are not linked to a bank only; a bank-linked card's balance comes from the bank and is refused here (400).
       security:
         - bearerAuth: []
       parameters:
@@ -5424,8 +5424,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-        '409':
-          description: The method is not a manual credit card.
+        '400':
+          description: The method is not a manual credit card, or the balance is negative.
           content:
             application/json:
               schema:
