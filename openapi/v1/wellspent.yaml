@@ -1590,6 +1590,17 @@ components:
         alias:
           type: string
           description: User-defined display name; overrides name in the UI when set. Empty = unset.
+        balanceOwed:
+          $ref: '#/components/schemas/Money'
+          description: Credit cards only. What is owed as of balanceAsOf. From the bank when balanceSource is plaid, entered by the user when manual. Absent until set.
+        balanceAsOf:
+          type: string
+          format: date-time
+          description: When balanceOwed was true. Absent until set.
+        balanceSource:
+          type: string
+          enum: [plaid, manual]
+          description: Where balanceOwed came from. Absent until set.
 
     PaymentMethodResponse:
       type: object
@@ -1621,6 +1632,23 @@ components:
           description: Required — must not be 0.
         color:
           type: string
+        openingBalance:
+          $ref: '#/components/schemas/Money'
+          description: Credit cards only. What is owed on openingBalanceDate; the starting point for the card's balance. Optional on the wire so older clients still work, but the app asks for it.
+        openingBalanceDate:
+          type: string
+          format: date
+          description: Defaults to today when openingBalance is given.
+
+    SetOpeningBalanceRequest:
+      type: object
+      required: [openingBalance, openingBalanceDate]
+      properties:
+        openingBalance:
+          $ref: '#/components/schemas/Money'
+        openingBalanceDate:
+          type: string
+          format: date
 
     UpdatePaymentMethodRequest:
       type: object
@@ -2270,6 +2298,21 @@ components:
           $ref: '#/components/schemas/Money'
           description: cardsCharged minus paidToCards, and unlike the other figures here it is signed. Positive means the amount owed on cards grew this period, negative means it was paid down. Optional; absent from older servers.
 
+    CardOwed:
+      type: object
+      required: [paymentMethodId, status]
+      properties:
+        paymentMethodId:
+          type: string
+          format: uuid
+        owed:
+          $ref: '#/components/schemas/Money'
+          description: Owed at the end of the period. Absent unless status is ok or noPayments.
+        status:
+          type: string
+          enum: [ok, setBalance, noPayments]
+          description: ok = a figure; setBalance = a manual card with no opening balance yet; noPayments = a manual card with no payment recorded, so the figure would only grow and is withheld.
+
     TrendPeriod:
       allOf:
         - $ref: '#/components/schemas/ReportPeriod'
@@ -2295,6 +2338,14 @@ components:
             leftRunningTotal:
               $ref: '#/components/schemas/Money'
               description: The sum of leftAfterBills over the periods in this response, from the oldest shown up to and including this one (locked periods add nothing). Derived on the server, never stored; a card payment never changes it. Signed. Absent when locked, and from older servers.
+            cardsOwed:
+              $ref: '#/components/schemas/Money'
+              description: Owed across the credit cards in scope at the end of this period, counting only cards with a balance set. Absent when no card has one, when locked, and from older servers.
+            cards:
+              type: array
+              description: Each credit card in scope at the end of this period. Absent when locked, and from older servers.
+              items:
+                $ref: '#/components/schemas/CardOwed'
             categories:
               type: array
               description: Spending by category, largest first. Empty when locked.
@@ -5332,6 +5383,53 @@ paths:
                 $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /rest/v1/payment-methods/{id}/opening-balance:
+    put:
+      operationId: setPaymentMethodOpeningBalance
+      tags: [payment-methods]
+      summary: Set what was owed on a manual credit card on a date.
+      description: The caller must be a collaborator or admin on the method's budget. Credit cards that are not linked to a bank only; a bank-linked card's balance comes from the bank and is refused here (409).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetOpeningBalanceRequest'
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentMethodResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: The caller may not modify this payment method.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: The method is not a manual credit card.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '429':
           $ref: '#/components/responses/RateLimited'
         '500':
