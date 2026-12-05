@@ -2692,6 +2692,82 @@ components:
             type: string
             format: uuid
 
+    TransferSuggestionRow:
+      type: object
+      required: [id, name, amount, account]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        amount:
+          $ref: '#/components/schemas/Money'
+          description: Signed as imported; negative is money in.
+        date:
+          type: string
+          format: date
+          nullable: true
+        paymentMethodId:
+          type: string
+          format: uuid
+          nullable: true
+        account:
+          type: string
+          description: The account's display name; empty when the row has none.
+
+    TransferSuggestion:
+      type: object
+      required: [id, kind, description, total, createdAt, rows]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [pair, group]
+          description: A pair is two rows of the same amount, one in and one out. A group is unpaired transfers with one description.
+        direction:
+          type: string
+          enum: [in, out]
+          nullable: true
+          description: Which way a group moved. Absent for a pair.
+        description:
+          type: string
+        total:
+          $ref: '#/components/schemas/Money'
+          description: What moved, unsigned. A pair's one amount; a group's rows added up.
+        createdAt:
+          type: string
+          format: date-time
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransferSuggestionRow'
+
+    TransferSuggestionListResponse:
+      type: object
+      required: [suggestions]
+      properties:
+        suggestions:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransferSuggestion'
+
+    ResolveTransferSuggestionRequest:
+      type: object
+      required: [resolution]
+      properties:
+        resolution:
+          type: string
+          enum: [my_accounts, income, refund, dismiss]
+        leaveOut:
+          type: array
+          description: Rows of a group the answer should not change.
+          items:
+            type: string
+            format: uuid
+
     TransactionReview:
       type: object
       required: [id, budgetPeriodId, transactionId, matchedTransactionId, matchScore, status, createdAt, transactionAmount, transactionPersonId, matchedTransactionPersonId]
@@ -6738,6 +6814,93 @@ paths:
                 $ref: '#/components/schemas/Error'
         '404':
           description: id does not belong to budgetPeriodId.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /rest/v1/budgets/{id}/transfer-suggestions:
+    get:
+      operationId: listTransferSuggestions
+      tags: [transfer-suggestions]
+      summary: Transfers the app could not place, waiting for the user to say what they were.
+      description: Pending suggestions, newest first. Any member can read them; only an admin or collaborator can answer. Nothing here changes a total until it is answered.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The pending suggestions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferSuggestionListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: The caller is not a member of this budget.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /rest/v1/transfer-suggestions/{id}/resolve:
+    post:
+      operationId: resolveTransferSuggestion
+      tags: [transfer-suggestions]
+      summary: Answer a transfer suggestion.
+      description: |
+        Admin or collaborator. myAccounts makes the rows neutral (flow own_transfer). income and refund apply to a
+        money-in group only and set that flow. dismiss changes nothing. Rows listed in leaveOut are not changed.
+        A suggestion can be answered once; a row is never suggested again.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveTransferSuggestionRequest'
+      responses:
+        '200':
+          description: Answered.
+        '400':
+          description: The answer does not fit this suggestion, or it was already answered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: The caller may not answer suggestions on this budget.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such suggestion.
           content:
             application/json:
               schema:
