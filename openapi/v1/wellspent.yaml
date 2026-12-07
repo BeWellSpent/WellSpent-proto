@@ -2311,6 +2311,9 @@ components:
         owed:
           $ref: '#/components/schemas/Money'
           description: Owed at the end of the period. Present only when status is ok.
+        paidToEarlierDebt:
+          $ref: '#/components/schemas/Money'
+          description: What this card's payments in the period cleared of the debt owed when the period started (payments go to the oldest debt first), never more than that debt. Present only when status is ok.
         status:
           type: string
           enum: [ok, setBalance, noPayments]
@@ -2344,6 +2347,12 @@ components:
             cardsOwed:
               $ref: '#/components/schemas/Money'
               description: Owed across the credit cards in scope at the end of this period, counting only cards with a balance set. Absent when no card has one, when locked, and from older servers.
+            paidToEarlierDebt:
+              $ref: '#/components/schemas/Money'
+              description: Across the cards in scope, how much of the debt owed at the start of this period the period's card payments cleared. The rest of a payment settles this period's own charges, which leftAfterBills already counts as spending. Absent when no card has a figure, when locked, and from older servers.
+            cashAfterCardPayments:
+              $ref: '#/components/schemas/Money'
+              description: leftAfterBills minus paidToEarlierDebt, signed. Derived on the server; a client never subtracts. Absent when paidToEarlierDebt is, and from older servers.
             cards:
               type: array
               description: Each credit card in scope at the end of this period. Absent when locked, and from older servers.
