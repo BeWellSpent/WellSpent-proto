@@ -6626,6 +6626,9 @@ paths:
         When focusedView is true, every total is restricted to the caller's
         own person (by payment-method attribution) plus unattributed rows —
         never another member's, even on the same budget and category.
+        When includeBroughtIn is true, each person also carries broughtIn,
+        which costs one extra load per earlier period, so only the Home
+        overview asks for it.
       security:
         - bearerAuth: []
       parameters:
@@ -6638,6 +6641,12 @@ paths:
         - name: focusedView
           in: query
           required: false
+          schema:
+            type: boolean
+        - name: includeBroughtIn
+          in: query
+          required: false
+          description: Compute broughtIn for each person. Default false.
           schema:
             type: boolean
       responses:
