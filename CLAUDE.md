@@ -55,7 +55,27 @@ There is no RPC to add anymore — just a shared type a client (iOS today, Andro
 3. Commit, push to `develop`, create a PR to `main`, and enable auto-merge (see Git workflow below)
 4. Once the PR merges, CI publishes to BSR; each client's own `buf generate` picks it up at its next build
 
+## Test
+
+- **Build:** none, contracts only. **Test:** `make lint` runs everything CI runs (buf lint, format check, OpenAPI lint); `buf breaking --against .git#branch=main` when a message is removed or changed (it is off in CI, so run it by hand).
+- **Coverage:** not applicable; this repo holds contracts only.
+- **Live checks:** a contract change is proven by the backend and iOS builds that consume it, not here. Say so in the summary.
+- **Extra checks:** none.
+
+## Version bump
+
+None. The contract has no version number of its own; each merge to `main` is the version, and CI publishes the message types to BSR. (Changelog components are web, iOS and server only.)
+
+## Release notes
+
+None, for the same reason. A contract change is described in the release notes of the backend and iOS changes that use it.
+
 ## Git workflow
+
+- **Base branch:** `main` (production; a push to it publishes to BSR). **Working branch:** `develop`.
+- **How changes land:** `PR + auto-merge`: PR from `develop` to `main`, then `gh pr merge develop --auto --merge`. If a PR looks stuck with green checks, re-request auto-merge and confirm it actually merged before starting downstream work.
+- **When to push:** immediately after `make lint` passes.
+- **Commit rules:** `type: summary` messages; stage specific files; no AI attribution trailers.
 
 `main` is production. Never commit or push directly to `main`. Pushing to `main` triggers BSR publishing — always go through a PR. Never add a `Co-Authored-By: Claude` (or any AI attribution) trailer to commit messages — standing rule across the whole workspace.
 
