@@ -2525,6 +2525,9 @@ components:
         plannedRemaining:
           $ref: '#/components/schemas/Money'
           description: incomePlanned minus spentPlanned — what is left of the person's planned income after their plan, savings included. Negative when the plan exceeds their income. Optional.
+        broughtIn:
+          $ref: '#/components/schemas/Money'
+          description: The sum of this person's leftAfterBills over every earlier period of the budget, counted from the first period in which they have a transaction or an income entry. Positive is extra brought in; negative is a shortfall carried from overspent months. Signed. Absent when the viewed period is the person's first active one, so there is nothing earlier. Optional; older servers omit it.
 
     PersonActualIncome:
       type: object
@@ -6623,6 +6626,9 @@ paths:
         When focusedView is true, every total is restricted to the caller's
         own person (by payment-method attribution) plus unattributed rows —
         never another member's, even on the same budget and category.
+        When includeBroughtIn is true, each person also carries broughtIn,
+        which costs one extra load per earlier period, so only the Home
+        overview asks for it.
       security:
         - bearerAuth: []
       parameters:
@@ -6635,6 +6641,12 @@ paths:
         - name: focusedView
           in: query
           required: false
+          schema:
+            type: boolean
+        - name: includeBroughtIn
+          in: query
+          required: false
+          description: Compute broughtIn for each person. Default false.
           schema:
             type: boolean
       responses:
