@@ -2337,7 +2337,7 @@ components:
               description: Money in, out and moved this period. Absent when locked.
             leftAfterBills:
               $ref: '#/components/schemas/Money'
-              description: The period's left after bills, the same figure Home shows (planned income minus spending minus bills still to pay), for the selected person or everyone summed. Signed. Absent when locked, and from older servers.
+              description: The period's left after bills, the same figure Home shows, for the selected person or everyone summed. For a period that has ended it is income actually received minus spending (savings included); for the period still in progress it is planned income minus spending minus bills still to pay. Signed. Absent when locked, and from older servers.
             leftRunningTotal:
               $ref: '#/components/schemas/Money'
               description: The sum of leftAfterBills over the periods in this response, from the oldest shown up to and including this one (locked periods add nothing). Derived on the server, never stored; a card payment never changes it. Signed. Absent when locked, and from older servers.
@@ -2521,13 +2521,13 @@ components:
           description: Planned amount of the person's unpaid Fixed transactions this period, savings excluded. Optional.
         leftAfterBills:
           $ref: '#/components/schemas/Money'
-          description: incomePlanned minus spentActual minus fixedToPay. Planned savings is optional and not subtracted. Negative means the person needs that much transferred to cover their bills. Optional.
+          description: For the period still in progress, incomePlanned minus spentActual minus fixedToPay; planned savings is optional and not subtracted. For a period that has ended (its last day has passed and its end is confirmed), incomeActual minus spentActual, since planned income says nothing about money that was never received. Negative means the person needs that much transferred to cover their bills (or, for an ended period, spent more than they received). Optional.
         plannedRemaining:
           $ref: '#/components/schemas/Money'
           description: incomePlanned minus spentPlanned — what is left of the person's planned income after their plan, savings included. Negative when the plan exceeds their income. Optional.
         broughtIn:
           $ref: '#/components/schemas/Money'
-          description: The sum of this person's leftAfterBills over every earlier period of the budget, counted from the first period in which they have a transaction or an income entry. Positive is extra brought in; negative is a shortfall carried from overspent months. Signed. Absent when the viewed period is the person's first active one, so there is nothing earlier. Optional; older servers omit it.
+          description: The sum of this person's leftAfterBills over every earlier period of the budget, counted from the first period in which they have a transaction or an income entry. Earlier periods have ended, so each counts income actually received minus spending. Positive is extra brought in; negative is a shortfall carried from overspent months. Signed. Absent when the viewed period is the person's first active one, so there is nothing earlier. Optional; older servers omit it.
 
     PersonActualIncome:
       type: object
