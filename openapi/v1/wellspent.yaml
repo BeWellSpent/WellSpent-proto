@@ -2540,10 +2540,13 @@ components:
           description: Owed on the person's credit cards with a balance, now or at the period's end, as the bank last reported (bank cards) or worked from the entered balance (manual cards). Absent when no card has a balance.
         paidToEarlierMonths:
           $ref: '#/components/schemas/Money'
-          description: Cash this period paid toward card debt owed when the period started (per card, the smaller of its payments and that debt; payments clear the oldest debt first), excluding paidBeforeTracking. Never spending. Absent when no card has a balance.
+          description: Cash this period paid toward card debt owed when the period started (per card, the smaller of its payments and that debt; payments clear the oldest debt first), excluding paidBeforeTracking. Not part of spentActual; spentWithCardDebt adds it. Absent when no card has a balance.
         paidBeforeTracking:
           $ref: '#/components/schemas/Money'
           description: The part of this period's card payments that cleared debt owed before the budget's first period, which no period counted as spending. Absent when zero or unknown.
+        spentWithCardDebt:
+          $ref: '#/components/schemas/Money'
+          description: What actually went away this period, each amount once. spentActual plus paidToEarlierMonths plus paidBeforeTracking; payments for this period's own purchases are already inside spentActual and are not added. Optional; absent without real cash figures, where spentActual is the whole story.
         plannedRemaining:
           $ref: '#/components/schemas/Money'
           description: incomePlanned minus spentPlanned — what is left of the person's planned income after their plan, savings included. Negative when the plan exceeds their income. Optional.
