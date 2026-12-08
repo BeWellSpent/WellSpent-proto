@@ -1593,10 +1593,13 @@ components:
         balanceOwed:
           $ref: '#/components/schemas/Money'
           description: Credit cards only. What is owed as of balanceAsOf. From the bank when balanceSource is plaid, entered by the user when manual. Absent until set.
+        cashBalance:
+          $ref: '#/components/schemas/Money'
+          description: Checking (debit) and savings (bank transfer) accounts only. The money in the account as of balanceAsOf; from the bank when balanceSource is plaid (read when the account is connected and on every sync), entered by the user when manual. Absent until set; older servers omit it.
         balanceAsOf:
           type: string
           format: date-time
-          description: When balanceOwed was true. Absent until set.
+          description: When balanceOwed or cashBalance was true. Absent until set.
         balanceSource:
           type: string
           enum: [plaid, manual]
@@ -2340,24 +2343,42 @@ components:
               description: Money in, out and moved this period. Absent when locked.
             leftAfterBills:
               $ref: '#/components/schemas/Money'
-              description: The period's left after bills, the same figure Home shows, for the selected person or everyone summed. For a period that has ended it is income actually received minus spending (savings included); for the period still in progress it is planned income minus spending minus bills still to pay. Signed. Absent when locked, and from older servers.
+              description: The period's left after bills, the same figure Home shows (see PersonPeriodSummary.leftAfterBills), for the selected person or everyone summed. Signed. Absent when locked, and from older servers.
             leftRunningTotal:
+              deprecated: true
               $ref: '#/components/schemas/Money'
-              description: The sum of leftAfterBills over the periods in this response, from the oldest shown up to and including this one (locked periods add nothing). Derived on the server, never stored; a card payment never changes it. Signed. Absent when locked, and from older servers.
+              description: Deprecated; no longer sent. The sum of leftAfterBills over the periods in this response, from the oldest shown up to and including this one (locked periods add nothing). Derived on the server, never stored; a card payment never changes it. Signed. Absent when locked, and from older servers.
             cardsOwed:
               $ref: '#/components/schemas/Money'
               description: Owed across the credit cards in scope at the end of this period, counting only cards with a balance set. Absent when no card has one, when locked, and from older servers.
             paidToEarlierDebt:
+              deprecated: true
               $ref: '#/components/schemas/Money'
-              description: Across the cards in scope, how much of the debt owed at the start of this period the period's card payments cleared. The rest of a payment settles this period's own charges, which leftAfterBills already counts as spending. Absent when no card has a figure, when locked, and from older servers.
+              description: Deprecated; replaced by paidToEarlierMonths. Across the cards in scope, how much of the debt owed at the start of this period the period's card payments cleared. The rest of a payment settles this period's own charges, which leftAfterBills already counts as spending. Absent when no card has a figure, when locked, and from older servers.
             cashAfterCardPayments:
+              deprecated: true
               $ref: '#/components/schemas/Money'
-              description: leftAfterBills minus paidToEarlierDebt, signed. Derived on the server; a client never subtracts. Absent when paidToEarlierDebt is, and from older servers.
+              description: Deprecated; replaced by paidToEarlierMonths. leftAfterBills minus paidToEarlierDebt, signed. Derived on the server; a client never subtracts. Absent when paidToEarlierDebt is, and from older servers.
             cards:
               type: array
               description: Each credit card in scope at the end of this period. Absent when locked, and from older servers.
               items:
                 $ref: '#/components/schemas/CardOwed'
+            checkingBalance:
+              $ref: '#/components/schemas/Money'
+              description: As PersonPeriodSummary.checkingBalance, at this period's end (now for the period in progress), for the selected person or everyone. Absent when locked or unknown.
+            checkingChange:
+              $ref: '#/components/schemas/Money'
+              description: As PersonPeriodSummary.checkingChange. Absent with checkingBalance.
+            savingsBalance:
+              $ref: '#/components/schemas/Money'
+              description: As PersonPeriodSummary.savingsBalance.
+            paidToEarlierMonths:
+              $ref: '#/components/schemas/Money'
+              description: As PersonPeriodSummary.paidToEarlierMonths.
+            paidBeforeTracking:
+              $ref: '#/components/schemas/Money'
+              description: As PersonPeriodSummary.paidBeforeTracking.
             categories:
               type: array
               description: Spending by category, largest first. Empty when locked.
@@ -2530,13 +2551,32 @@ components:
           description: Planned amount of the person's unpaid Fixed transactions this period, savings excluded. Optional.
         leftAfterBills:
           $ref: '#/components/schemas/Money'
-          description: For the period still in progress, incomePlanned minus spentActual minus fixedToPay; planned savings is optional and not subtracted. For a period that has ended (its last day has passed and its end is confirmed), incomeActual minus spentActual, since planned income says nothing about money that was never received. Negative means the person needs that much transferred to cover their bills (or, for an ended period, spent more than they received). Optional.
+          description: Real cash once every bill and card is paid. For the period in progress, checkingBalance plus income still expected this period (incomePlanned minus incomeActual, never below zero) minus fixedToPay minus cardsOwed. For a period that has ended, checkingBalance minus cardsOwed at its end. Planned savings is not subtracted; money already moved to savings is, since it left checking. Signed; negative means that much is missing. When the person has no checking balance yet, the older rule applies (incomePlanned or, once ended, incomeActual, minus spentActual minus fixedToPay). Optional.
+        checkingBalance:
+          $ref: '#/components/schemas/Money'
+          description: Money in the person's checking accounts now (period in progress) or at the period's end, from the bank's balance worked back through bank rows. Absent when none of their checking accounts has a balance. Optional; older servers omit it.
+        checkingChange:
+          $ref: '#/components/schemas/Money'
+          description: checkingBalance minus the balance at the period's start. Signed. Absent with checkingBalance.
+        savingsBalance:
+          $ref: '#/components/schemas/Money'
+          description: Money in the person's savings accounts at the same moment as checkingBalance. Absent when none has a balance.
+        cardsOwed:
+          $ref: '#/components/schemas/Money'
+          description: Owed on the person's credit cards with a balance, now or at the period's end, as the bank last reported (bank cards) or worked from the entered balance (manual cards). Absent when no card has a balance.
+        paidToEarlierMonths:
+          $ref: '#/components/schemas/Money'
+          description: Cash this period paid toward card debt owed when the period started (per card, the smaller of its payments and that debt; payments clear the oldest debt first), excluding paidBeforeTracking. Never spending. Absent when no card has a balance.
+        paidBeforeTracking:
+          $ref: '#/components/schemas/Money'
+          description: The part of this period's card payments that cleared debt owed before the budget's first period, which no period counted as spending. Absent when zero or unknown.
         plannedRemaining:
           $ref: '#/components/schemas/Money'
           description: incomePlanned minus spentPlanned — what is left of the person's planned income after their plan, savings included. Negative when the plan exceeds their income. Optional.
         broughtIn:
+          deprecated: true
           $ref: '#/components/schemas/Money'
-          description: The sum of this person's leftAfterBills over every earlier period of the budget, counted from the first period in which they have a transaction or an income entry. Earlier periods have ended, so each counts income actually received minus spending. Positive is extra brought in; negative is a shortfall carried from overspent months. Signed. Absent when the viewed period is the person's first active one, so there is nothing earlier. Optional; older servers omit it.
+          description: Deprecated; no longer sent (real balances replace it). The sum of this person's leftAfterBills over every earlier period of the budget, counted from the first period in which they have a transaction or an income entry. Earlier periods have ended, so each counts income actually received minus spending. Positive is extra brought in; negative is a shortfall carried from overspent months. Signed. Absent when the viewed period is the person's first active one, so there is nothing earlier. Optional; older servers omit it.
 
     PersonActualIncome:
       type: object
@@ -5483,8 +5523,8 @@ paths:
     put:
       operationId: setPaymentMethodOpeningBalance
       tags: [payment-methods]
-      summary: Set what was owed on a manual credit card on a date.
-      description: The caller must be a collaborator or admin on the method's budget. Credit cards that are not linked to a bank only; a bank-linked card's balance comes from the bank and is refused here (400).
+      summary: Set a manual account's balance on a date.
+      description: The caller must be a collaborator or admin on the method's budget. For a credit card it is what was owed; for a checking (debit) or savings (bank transfer) account it is the money in it. Accounts not linked to a bank only; a bank-linked account's balance comes from the bank and is refused here (400). Other payment types are refused (400).
       security:
         - bearerAuth: []
       parameters:
