@@ -672,7 +672,7 @@ components:
       type: object
       required: [keyId, assertion, challenge]
       description: |
-        Proof the request comes from the genuine iOS app (docs/features/app-attest.md):
+        Proof the request comes from the genuine iOS app:
         an App Attest assertion over SHA-256 of "<action>|<email>|<challenge>", where
         action is "register" or "login" and email is as typed (trimmed, lowercased).
       properties:
@@ -1035,10 +1035,6 @@ components:
           type: string
           nullable: true
           description: Propagated from the owner at creation.
-        carryoverEnabled:
-          type: boolean
-          deprecated: true
-          description: Removed feature, always false. Kept only for builds that still decode it; see features/remove-carryover-and-review-gate.md.
         autoUpdatePlannedAmount:
           type: boolean
           description: When true, marking a fixed expense paid at a different amount rewrites its template for future periods. Admin-only to toggle.
@@ -1072,10 +1068,6 @@ components:
           format: date
         isArchived:
           type: boolean
-        needsReview:
-          type: boolean
-          deprecated: true
-          description: Removed feature, always false. Kept only for builds that still decode it.
         endConfirmed:
           type: boolean
           description: False while endDate is only the expected end of an open paydays period (a qualifying paycheck or the close-by day will set the real one). Defaults to true when omitted (older servers).
@@ -1746,12 +1738,6 @@ components:
           format: uuid
           nullable: true
           description: Set when this transaction was converted into an installment plan. Also isExcluded.
-        carriedFromBudgetPeriodId:
-          type: string
-          format: uuid
-          nullable: true
-          deprecated: true
-          description: Rows created by the removed carryover feature; no new ones are made.
         fixedExpensePaidOffEarly:
           type: boolean
           description: True on exactly the one payment that brought its linked fixed expense's remainingBalance to zero, when that happened strictly before the template's endDate. endDate itself never shifts — this is the only lasting record that the plan finished ahead of schedule, since the template disappears from listFixedExpenses once deactivated.
@@ -2344,21 +2330,9 @@ components:
             leftAfterBills:
               $ref: '#/components/schemas/Money'
               description: The period's left after bills, the same figure Home shows (see PersonPeriodSummary.leftAfterBills), for the selected person or everyone summed. Signed. Absent when locked, and from older servers.
-            leftRunningTotal:
-              deprecated: true
-              $ref: '#/components/schemas/Money'
-              description: Deprecated; no longer sent. The sum of leftAfterBills over the periods in this response, from the oldest shown up to and including this one (locked periods add nothing). Derived on the server, never stored; a card payment never changes it. Signed. Absent when locked, and from older servers.
             cardsOwed:
               $ref: '#/components/schemas/Money'
               description: Owed across the credit cards in scope at the end of this period, counting only cards with a balance set. Absent when no card has one, when locked, and from older servers.
-            paidToEarlierDebt:
-              deprecated: true
-              $ref: '#/components/schemas/Money'
-              description: Deprecated; replaced by paidToEarlierMonths. Across the cards in scope, how much of the debt owed at the start of this period the period's card payments cleared. The rest of a payment settles this period's own charges, which leftAfterBills already counts as spending. Absent when no card has a figure, when locked, and from older servers.
-            cashAfterCardPayments:
-              deprecated: true
-              $ref: '#/components/schemas/Money'
-              description: Deprecated; replaced by paidToEarlierMonths. leftAfterBills minus paidToEarlierDebt, signed. Derived on the server; a client never subtracts. Absent when paidToEarlierDebt is, and from older servers.
             cards:
               type: array
               description: Each credit card in scope at the end of this period. Absent when locked, and from older servers.
@@ -2573,10 +2547,6 @@ components:
         plannedRemaining:
           $ref: '#/components/schemas/Money'
           description: incomePlanned minus spentPlanned — what is left of the person's planned income after their plan, savings included. Negative when the plan exceeds their income. Optional.
-        broughtIn:
-          deprecated: true
-          $ref: '#/components/schemas/Money'
-          description: Deprecated; no longer sent (real balances replace it). The sum of this person's leftAfterBills over every earlier period of the budget, counted from the first period in which they have a transaction or an income entry. Earlier periods have ended, so each counts income actually received minus spending. Positive is extra brought in; negative is a shortfall carried from overspent months. Signed. Absent when the viewed period is the person's first active one, so there is nothing earlier. Optional; older servers omit it.
 
     PersonActualIncome:
       type: object
@@ -4491,7 +4461,7 @@ paths:
         Admin only. Idempotent — if the current period hasn't ended yet, returns
         it unchanged rather than creating a second one. Spawns fixed-expense
         transactions and recalculates the tax reserve the same way the live
-        Go backend's period rollover does (see docs/features/refactor-backend-csharp.md).
+        Go backend's period rollover does.
       security:
         - bearerAuth: []
       parameters:
