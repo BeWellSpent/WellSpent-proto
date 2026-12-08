@@ -2981,6 +2981,24 @@ components:
           format: date-time
           nullable: true
           description: When the owner may next request a manual resync. Absent when one is allowed right now.
+        pausedForInactivity:
+          type: boolean
+          description: True while syncing is paused because the connection's owner has not used the app for 30 days; it resumes on their next use. Only for active connections. Defaults to false when omitted (older servers).
+        inactiveSince:
+          type: string
+          format: date-time
+          nullable: true
+          description: The owner's last use of the app, sent with pausedForInactivity or an inactivity disconnect, for "paused since" wording. Absent otherwise.
+        disconnectReason:
+          type: string
+          enum: [inactivity, user, error_timeout, plan_ineligible, account_deleted]
+          nullable: true
+          description: Why a disconnected connection was disconnected. The budget-scoped list includes connections disconnected for inactivity in the last 30 days that no newer link to the same bank has replaced, so members can see why and the owner can reconnect. Absent for live connections and from older servers.
+        disconnectedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: When it was disconnected. Absent for live connections.
 
     PlaidConnectionResponse:
       type: object
