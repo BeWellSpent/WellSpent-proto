@@ -7095,7 +7095,8 @@ paths:
       summary: List Plaid connections.
       description: |
         Without budgetProfileId, returns only the caller's own connections
-        across every budget. With it, returns every member's live
+        across every budget, disconnected ones left out (the app no longer
+        shows this list; connections are managed per budget). With it, returns every member's live
         connections on that budget (the caller must own or belong to it),
         each carrying who linked it and whether the sync job is actually
         picking it up.
