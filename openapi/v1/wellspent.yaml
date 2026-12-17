@@ -34,6 +34,10 @@ tags:
       cache-worthy response in the system; the superuser-only write paths
       (create/list/expire) are called directly (curl) during an incident —
       there is no admin UI.
+  - name: app
+    description: |
+      What the running app needs to know about itself before it shows anything:
+      currently the minimum build a client must be on.
   - name: changelog
     description: |
       Release notes, kept per shipping component. The reader-facing GET is
@@ -239,6 +243,39 @@ components:
         `banner` is absent when nothing is live. Deliberately a successful
         empty response rather than a 404 — every client calls this on every
         load and the quiet case is overwhelmingly the common one.
+
+    AppPlatform:
+      type: string
+      enum: [ios, android]
+
+    AppVersionPolicy:
+      type: object
+      required: [platform, minimumBuild, updateUrl]
+      properties:
+        platform:
+          $ref: '#/components/schemas/AppPlatform'
+        minimumBuild:
+          type: integer
+          format: int32
+          minimum: 1
+          description: |
+            The lowest build number allowed to run. iOS compares its
+            `CFBundleVersion`, not the marketing version, which stays frozen for
+            long stretches. A client below this must stop and send the user to
+            `updateUrl`; one at or above it is never affected.
+        updateUrl:
+          type: string
+          description: Where the new build is installed from (TestFlight or the App Store). A policy without one is never served.
+
+    AppVersionPolicyResponse:
+      type: object
+      properties:
+        policy:
+          $ref: '#/components/schemas/AppVersionPolicy'
+      description: |
+        `policy` is absent when nothing is enforced for the platform: a
+        successful empty response, like the status banner, since this is called on
+        every launch and the quiet case is the common one.
 
     ChangelogComponent:
       type: string
@@ -3134,6 +3171,46 @@ paths:
                 $ref: '#/components/schemas/StatusBannerResponse'
         '304':
           $ref: '#/components/responses/NotModified'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /rest/v1/app/version-policy:
+    get:
+      operationId: getAppVersionPolicy
+      security: []
+      tags: [app]
+      summary: The minimum build a client must be on, if one is enforced.
+      description: |
+        Public, because a signed-out user on the login screen must be stopped
+        too. Read on every cold launch and every return to the foreground, so it
+        is cheap and cacheable. The policy is operator-set configuration, never
+        derived from the newest build: it is raised by hand only once that build
+        is installable, otherwise every user would be locked out.
+      parameters:
+        - name: platform
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/AppPlatform'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: The policy, or an empty object when none is enforced.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppVersionPolicyResponse'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '429':
           $ref: '#/components/responses/RateLimited'
         '500':
