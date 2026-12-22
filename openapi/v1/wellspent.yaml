@@ -1517,21 +1517,28 @@ components:
 
     AddSavingsSourceRequest:
       type: object
-      required: [name, amount, paymentDays]
+      required: [name, amount]
       properties:
         name:
           type: string
         amount:
           $ref: '#/components/schemas/Money'
+          description: What is planned to be saved each period. Saving creates no transaction; what counts as saved is the real transactions in the Savings category.
+        budgetPersonId:
+          type: integer
+          format: int64
+          nullable: true
+          description: Who is saving. Preferred over paymentMethodId; when omitted, the person is taken from paymentMethodId's account, and with neither the saving is unattributed.
         paymentMethodId:
           type: string
           format: uuid
           nullable: true
+          description: Legacy. Only used to find the person when budgetPersonId is omitted; no transaction is created from it.
         paymentDays:
           type: array
           items:
             type: integer
-          description: Must have exactly 1, 2, or 4 entries.
+          description: Legacy and optional; ignored apart from being stored. When sent it must have 0, 1, 2 or 4 entries.
 
     SavingsSourceResponse:
       type: object
@@ -5159,7 +5166,7 @@ paths:
       operationId: addSavingsSource
       tags: [budgets]
       summary: Add a planned savings allocation to a budget.
-      description: Admin or collaborator. budgetPersonId is inferred from paymentMethodId when one is given, never set directly.
+      description: Admin or collaborator. Plans an amount to save each period and creates no transaction. The person is budgetPersonId, else the one that paymentMethodId belongs to.
       security:
         - bearerAuth: []
       parameters:
@@ -5183,7 +5190,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/SavingsSourceResponse'
         '400':
-          description: paymentDays did not have exactly 1, 2, or 4 entries.
+          description: paymentDays, when sent, did not have 0, 1, 2 or 4 entries.
           content:
             application/json:
               schema:
@@ -5244,7 +5251,7 @@ paths:
       operationId: updateSavingsSource
       tags: [budgets]
       summary: Replace a savings source's fields.
-      description: Admin or collaborator. Omitting paymentDays writes an empty frequency rather than preserving the existing one — a known quirk mirrored from the Go backend, not fixed here.
+      description: Admin or collaborator. Replaces the fields; creates, changes or deletes no transactions.
       security:
         - bearerAuth: []
       parameters:
