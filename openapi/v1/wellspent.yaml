@@ -1025,11 +1025,31 @@ components:
 
     ChangeEmailRequest:
       type: object
-      required: [newEmail]
+      required: [newEmail, currentPassword]
       properties:
         newEmail:
           type: string
           format: email
+        currentPassword:
+          type: string
+          description: The account's current password. An account with no password (Apple or Google only) cannot change its email.
+
+    DeleteAccountRequest:
+      type: object
+      description: |
+        Proof the caller is the account's owner and not just whoever holds a stolen
+        access token. Send exactly one of `currentPassword`, `appleIdentityToken`
+        or `googleCode`.
+      properties:
+        currentPassword:
+          type: string
+          description: For an account that has a password.
+        appleIdentityToken:
+          type: string
+          description: A fresh Apple id_token from a new sign-in; its subject must be the Apple account linked to this user.
+        googleCode:
+          type: string
+          description: A fresh Google authorization code from a new sign-in; its subject must be the Google account linked to this user.
 
     ChangeEmailResponse:
       type: object
@@ -3810,19 +3830,35 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/InternalError'
-    delete:
+
+  /rest/v1/users/me/delete:
+    post:
       operationId: deleteMe
       tags: [users]
       summary: Soft-delete the authenticated user's account.
       description: |
-        Deactivates the account immediately (30-day recovery window via
-        support) and revokes the user's Apple credentials with Apple first,
-        if any are on file, as App Store Review 5.1.1(v) requires.
+        Requires proof of ownership (see DeleteAccountRequest). Deactivates the
+        account immediately (30-day recovery window via support) and revokes the
+        user's Apple credentials with Apple first, if any are on file, as App
+        Store Review 5.1.1(v) requires. Replaces `DELETE /rest/v1/users/me`,
+        which took no credentials and was removed.
       security:
         - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteAccountRequest'
       responses:
         '200':
           description: Deleted.
+        '400':
+          description: The proof is missing, wrong, or does not belong to this account.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '429':
@@ -3835,7 +3871,7 @@ paths:
       operationId: changePassword
       tags: [users]
       summary: Change the authenticated user's password.
-      description: Requires the current password — unlike changeEmail, which does not.
+      description: Requires the current password.
       security:
         - bearerAuth: []
       requestBody:
@@ -3866,10 +3902,10 @@ paths:
       tags: [users]
       summary: Replace the authenticated user's email address.
       description: |
-        Resets verification for the new address and sends a fresh
-        verification link. Deliberately does not require the current
-        password — the bearer token already proves the session, and an
-        OAuth-only account has no password to check.
+        Requires the current password, so a stolen access token alone cannot
+        move the account to another address. Resets verification for the new
+        address and sends a fresh verification link. An account that has no
+        password (Apple or Google only) is refused.
       security:
         - bearerAuth: []
       requestBody:
@@ -3886,7 +3922,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ChangeEmailResponse'
         '400':
-          description: Invalid email address, or this is already the caller's address.
+          description: Invalid email address, this is already the caller's address, the current password is wrong, or the account has no password.
           content:
             application/json:
               schema:
