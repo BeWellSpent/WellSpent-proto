@@ -101,8 +101,8 @@ message SavingsSource {
   int64 budget_person_id = 7;
   optional Money federal_amount = 8; // monthly federal tax component (tax reserve only)
   optional Money state_amount = 9; // monthly state tax component (tax reserve only)
-  string payment_method_id = 10; // optional: payment method used for this saving
-  repeated int32 payment_days = 11; // day-of-month for each scheduled transfer; count encodes frequency (1=monthly, 2=bi-weekly, 4=weekly)
+  string payment_method_id = 10; // legacy: optional, no longer used to create anything
+  repeated int32 payment_days = 11; // legacy: empty for sources saved since issue #170, which create no transaction
 }
 
 // A spend, saving, or fixed expense within a period.
