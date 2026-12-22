@@ -921,6 +921,29 @@ components:
           type: string
           format: email
 
+    ForgotPasswordRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+
+    ResetPasswordRequest:
+      type: object
+      required: [email, code, newPassword]
+      properties:
+        email:
+          type: string
+          format: email
+        code:
+          type: string
+          description: The 6-digit code from the email.
+          example: '123456'
+        newPassword:
+          type: string
+          format: password
+
     UserPlan:
       type: string
       enum: [free, pro, lifetime]
@@ -3782,6 +3805,71 @@ paths:
           description: Always returned for an unknown or already-verified email.
         '400':
           description: Requested again within the 60-second cooldown.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /rest/v1/auth/forgot-password:
+    post:
+      operationId: forgotPassword
+      security: []
+      tags: [auth]
+      summary: Email a 6-digit password-reset code.
+      description: |
+        Always succeeds (200), whether or not the email belongs to an account and
+        whether or not that account has a password, so a caller cannot probe for
+        accounts. A code is sent only to an existing account that has a password.
+        The code lasts 10 minutes and allows 5 wrong guesses; a new request is
+        allowed after 60 seconds (a too-soon repeat for a real account is
+        rejected with 400).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPasswordRequest'
+      responses:
+        '200':
+          description: Always returned, whether or not a code was sent.
+        '400':
+          description: Requested again within the 60-second cooldown.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /rest/v1/auth/reset-password:
+    post:
+      operationId: resetPassword
+      security: []
+      tags: [auth]
+      summary: Set a new password with the emailed code.
+      description: |
+        On success the password is replaced, every refresh token of the account is
+        revoked (all devices are signed out), and an unverified account becomes
+        verified, since the code proved the user owns the address. Errors are
+        deliberately generic: a caller cannot tell a wrong code from an expired
+        one, a used-up one, or an unknown account.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordRequest'
+      responses:
+        '200':
+          description: Password replaced; sign in with it.
+        '400':
+          description: Invalid or expired code, or a new password that breaks the password rules.
           content:
             application/json:
               schema:
