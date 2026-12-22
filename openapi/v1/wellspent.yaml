@@ -1285,7 +1285,7 @@ components:
           type: string
           format: uuid
           nullable: true
-          description: Set when inviting an existing registered user straight onto the budget.
+          description: Rejected with 400 if set; a registered user joins by accepting an invitation, which is their consent.
         color:
           type: string
 
@@ -4391,7 +4391,11 @@ paths:
         always requires a bearer token. Idempotent against a narrow race
         (the caller already being a member while the invite row is still
         pending); once the invite's own status is "accepted" a repeat call
-        fails the same way getBudgetInvite does.
+        fails the same way getBudgetInvite does. The caller must have a
+        verified email equal to the address the invite was sent to, otherwise
+        403 (an Apple "Hide My Email" account can only redeem an invite sent
+        to that exact relay address). 400 when the invite names a person who
+        already has an account.
       security:
         - bearerAuth: []
       parameters:
@@ -4557,7 +4561,7 @@ paths:
       operationId: deleteBudgetProfile
       tags: [budgets]
       summary: Delete a budget profile and everything hanging off it.
-      description: Admin only. Cascades to people, periods, income, savings, transactions, and payment methods.
+      description: Owner only (an admin is not enough). Cascades to people, periods, income, savings, transactions, and payment methods.
       security:
         - bearerAuth: []
       parameters:
@@ -4788,7 +4792,7 @@ paths:
       operationId: addBudgetPeople
       tags: [budgets]
       summary: Add one or more people to a budget.
-      description: Admin only. Free tier caps a budget at 2 active people. A linked userId must be in the same country as the budget.
+      description: Admin only. Free tier caps a budget at 2 active people. People are added as placeholders; a registered user joins by accepting an invitation, so a non-null userId is rejected.
       security:
         - bearerAuth: []
       parameters:
@@ -4812,7 +4816,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/AddBudgetPeopleResponse'
         '400':
-          description: Free-tier limit reached, a duplicate name, or a country mismatch.
+          description: Free-tier limit reached, a duplicate name, or a userId was supplied.
           content:
             application/json:
               schema:
@@ -4967,7 +4971,7 @@ paths:
       operationId: updateBudgetPersonRole
       tags: [budgets]
       summary: Change a person's role.
-      description: Admin only.
+      description: Admin only, except that granting or revoking admin, and anything about the owner's own row, is owner-only.
       security:
         - bearerAuth: []
       parameters:
@@ -7184,8 +7188,7 @@ paths:
       tags: [transactions]
       summary: Confirm a Plaid-match review — marks the matched (fixed) side paid and excludes the imported side.
       description: |
-        Member only (any role, including Viewer) — mirrors a real Go
-        permissiveness quirk rather than tightening it here. The profile
+        Collaborator or above; a Viewer gets 403. The profile
         actually acted on is always the one resolved from the review's own
         period, which is also why this endpoint takes no budgetProfileId:
         Go's RPC accepts one but never uses it beyond request shape.
@@ -7225,7 +7228,7 @@ paths:
       operationId: dismissTransactionReview
       tags: [transactions]
       summary: Dismiss a Plaid-match review without touching either transaction it links.
-      description: Member only (any role).
+      description: Collaborator or above; a Viewer gets 403.
       security:
         - bearerAuth: []
       parameters:
@@ -7258,7 +7261,7 @@ paths:
       summary: Create a Plaid Link token.
       description: |
         US residents on a Pro/Lifetime plan only. The caller must own or
-        belong to budgetProfileId. Pass connectionId to request update mode
+        be a collaborator or admin on budgetProfileId (a Viewer gets 403). Pass connectionId to request update mode
         (account selection) for an existing connection instead of a fresh
         connect flow — the caller must own that connection.
       security:
