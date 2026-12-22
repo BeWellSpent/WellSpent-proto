@@ -927,7 +927,7 @@ components:
 
     User:
       type: object
-      required: [id, email, isActive, isVerified, createdAt, filingStatus, taxPaymentFrequency, language, currency, plan, hasApplePrivateEmail]
+      required: [id, email, isActive, isVerified, createdAt, filingStatus, taxPaymentFrequency, language, currency, plan, hasApplePrivateEmail, hasPassword, oauthProviders]
       properties:
         id:
           type: string
@@ -974,6 +974,14 @@ components:
         hasApplePrivateEmail:
           type: boolean
           description: True when the address is an Apple "Hide My Email" alias — clients show "Signed with Apple" rather than the address.
+        hasPassword:
+          type: boolean
+          description: Whether the account can sign in with a password. Clients ask for it before deleting the account or changing the email; without one they ask for a fresh Apple or Google sign-in instead.
+        oauthProviders:
+          type: array
+          items:
+            type: string
+          description: Provider names, `apple` or `google` today (plain strings, so a new provider cannot break an older client). The sign-ins linked to the account. Only filled when `hasPassword` is false, and empty otherwise.
 
     GetMeResponse:
       type: object
