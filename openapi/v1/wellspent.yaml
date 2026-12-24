@@ -103,7 +103,8 @@ components:
       description: |
         Too many requests from this IP. A per-IP limiter wraps every route, so any
         endpoint can return this; register and login have tighter limits of their own,
-        tighter still without App Attest.
+        tighter still without App Attest. Login also answers this when one account has had more
+        than 10 attempts in 15 minutes, whatever the address.
       headers:
         Retry-After:
           description: Seconds until a request from this IP will be accepted again.
@@ -3602,7 +3603,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/LoginResponse'
         '400':
-          description: Invalid email or password, or the account uses OAuth login only.
+          description: Invalid email or password. The same answer covers an unknown email and an account with no password, so it cannot be used to find accounts.
           content:
             application/json:
               schema:
