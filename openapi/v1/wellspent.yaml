@@ -3080,6 +3080,33 @@ components:
           format: date-time
           nullable: true
           description: When it was disconnected. Absent for live connections.
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlaidConnectionAccount'
+          description: The accounts this connection currently carries. Only on the budget-scoped list; absent otherwise and from older servers.
+        historyFrom:
+          type: string
+          format: date
+          nullable: true
+          description: The date of the earliest bank transaction imported through this connection's accounts. Absent when nothing has been imported yet.
+        sharesAccountsWith:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Ids of other active connections on the same budget that carry an account with the same name and last four digits, so the same transactions can arrive twice. Absent or empty when there is none.
+
+    PlaidConnectionAccount:
+      type: object
+      required: [paymentMethodId, name]
+      properties:
+        paymentMethodId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: The account's display name, including its last four digits when the bank gave them.
 
     PlaidConnectionResponse:
       type: object
@@ -7404,7 +7431,10 @@ paths:
       operationId: disconnectPlaid
       tags: [plaid]
       summary: Disconnect a Plaid connection.
-      description: Only the member who linked it. Best-effort notifies Plaid; the local connection is always marked disconnected regardless.
+      description: |
+        Only the member who linked it. Removes the link at Plaid first; if that fails the connection
+        is left as it was and the call answers 400, so a connection is never shown as disconnected
+        while the bank link is still live.
       security:
         - bearerAuth: []
       parameters:
@@ -7417,6 +7447,12 @@ paths:
       responses:
         '200':
           description: Disconnected.
+        '400':
+          description: Plaid could not remove the link right now; the connection is unchanged. Try again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
