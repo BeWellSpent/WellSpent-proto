@@ -851,6 +851,9 @@ components:
         deviceId:
           type: string
           description: Client-generated, stable per app install. Scopes the issued refresh token to this device.
+        codeVerifier:
+          type: string
+          description: The PKCE verifier whose S256 hash was sent as `codeChallenge` to getGoogleAuthUrl. Optional while old clients exist; the server verifies it whenever it is sent and can be set to require it.
 
     OAuthSignInResponse:
       type: object
@@ -898,6 +901,9 @@ components:
         deviceId:
           type: string
           description: Client-generated, stable per app install. Scopes the issued session refresh token to this device.
+        nonce:
+          type: string
+          description: The raw nonce whose SHA-256 (hex) the client put in the Apple authorization request. The server checks it against the id_token's `nonce` claim whenever it is sent, so a captured token cannot be replayed. Optional while old clients exist; the server can be set to require it.
 
     VerifyEmailRequest:
       type: object
@@ -1081,6 +1087,12 @@ components:
         googleCode:
           type: string
           description: A fresh Google authorization code from a new sign-in; its subject must be the Google account linked to this user.
+        googleCodeVerifier:
+          type: string
+          description: The PKCE verifier for `googleCode`, same rules as exchangeGoogleCode's `codeVerifier`.
+        appleNonce:
+          type: string
+          description: The raw nonce for `appleIdentityToken`, same rules as appleSignIn's `nonce`.
 
     ChangeEmailResponse:
       type: object
@@ -3671,6 +3683,12 @@ paths:
           in: query
           required: true
           description: CSRF token from the client.
+          schema:
+            type: string
+        - name: codeChallenge
+          in: query
+          required: false
+          description: PKCE S256 challenge (base64url of the SHA-256 of a random verifier). When sent, the URL asks Google to bind the code to it, and exchangeGoogleCode must then send the verifier.
           schema:
             type: string
       responses:
